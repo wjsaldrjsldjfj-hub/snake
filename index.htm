@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>꿈틀꿈틀 지렁이 키우기 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: #FFFDF0;
+      color: #4A3B32;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 15px;
+      overflow-x: hidden;
+    }
+
+    .main-container {
+      background: #FFFFFF;
+      border: 4px solid #F9E79F;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(212, 143, 24, 0.12);
+      max-width: 960px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    /* 헤더 및 점수판 */
+    .header-title {
+      font-size: 2rem;
+      color: #D35400;
+      margin-bottom: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .score-board {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background-color: #FEF9E7;
+      border: 2px solid #F5CBA7;
+      border-radius: 16px;
+      padding: 12px 15px;
+      margin-bottom: 15px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .score-item {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #5D4037;
+    }
+
+    .score-item span {
+      color: #E67E22;
+      font-size: 1.4rem;
+      font-weight: 800;
+    }
+
+    .guide-text {
+      font-size: 1.05rem;
+      color: #7D6608;
+      background-color: #FFF8E7;
+      padding: 8px 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      font-weight: 600;
+    }
+
+    /* 게임 캔버스 영역 */
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 4px solid #F5CBA7;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.05);
+      background-color: #FAF5E4;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background-color: #FAF5E4;
+      cursor: crosshair;
+    }
+
+    /* 실시간 순위표 */
+    .leaderboard {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #F9E79F;
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.95rem;
+      color: #4A3B32;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      pointer-events: none;
+      min-width: 140px;
+    }
+
+    .leaderboard h4 {
+      font-size: 1rem;
+      color: #D35400;
+      margin-bottom: 6px;
+      border-bottom: 2px solid #F9E79F;
+      padding-bottom: 4px;
+      text-align: center;
+    }
+
+    .leaderboard ol {
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .leaderboard li {
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .leaderboard li.is-player {
+      color: #27AE60;
+      font-weight: 800;
+    }
+
+    /* 오버레이 (게임 시작 / 게임 오버) */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 253, 240, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+      backdrop-filter: blur(3px);
+    }
+
+    .overlay-title {
+      font-size: 2.3rem;
+      color: #E67E22;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .overlay-desc {
+      font-size: 1.2rem;
+      color: #5D4037;
+      margin-bottom: 20px;
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+
+    .final-stats {
+      background: #FFFFFF;
+      border: 2px dashed #F5CBA7;
+      border-radius: 16px;
+      padding: 15px 30px;
+      margin-bottom: 24px;
+      font-size: 1.25rem;
+      color: #4A3B32;
+      line-height: 1.8;
+    }
+
+    .btn-main {
+      background-color: #F39C12;
+      color: #FFFFFF;
+      border: none;
+      padding: 16px 40px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      border-radius: 35px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 16px rgba(243, 156, 18, 0.35);
+    }
+
+    .btn-main:hover {
+      background-color: #D68910;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(243, 156, 18, 0.45);
+    }
+
+    .btn-main:active {
+      transform: translateY(0);
+    }
+
+    /* 모바일용 부스터 버튼 */
+    .boost-btn-container {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .btn-boost {
+      background-color: #E74C3C;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+      touch-action: manipulation;
+    }
+
+    .btn-boost:active {
+      background-color: #C0392B;
+      transform: scale(0.96);
+    }
+
+    @media (max-width: 600px) {
+      .header-title { font-size: 1.5rem; }
+      .score-item { font-size: 1rem; }
+      .score-item span { font-size: 1.1rem; }
+      .guide-text { font-size: 0.9rem; }
+      .overlay-title { font-size: 1.7rem; }
+      .overlay-desc { font-size: 1rem; }
+      .final-stats { font-size: 1rem; padding: 10px 20px; }
+      .btn-main { font-size: 1.1rem; padding: 12px 28px; }
+      .leaderboard { font-size: 0.8rem; padding: 6px 10px; min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <h1 class="header-title">🐛 알록달록 지렁이 키우기 🏆</h1>
+
+    <!-- 점수판 -->
+    <div class="score-board">
+      <div class="score-item">현재 길이: <span id="current-score">10</span></div>
+      <div class="score-item">처치한 지렁이: <span id="kill-count">0</span>마리</div>
+      <div class="score-item">최고 기록: <span id="high-score">0</span></div>
+    </div>
+
+    <div class="guide-text">
+      💡 <strong>조종 방법:</strong> 마우스 / 터치 방향으로 이동 | ⌨️ <strong>방향키(WASD)</strong> 조종 가능 | ⚡ <strong>스페이스바 / 클릭:</strong> 대시(부스터)
+    </div>
+
+    <!-- 게임 화면 -->
+    <div class="game-wrapper">
+      <canvas id="gameCanvas" width="900" height="600"></canvas>
+
+      <!-- 실시간 리더보드 Overlay -->
+      <div class="leaderboard">
+        <h4>🏆 실시간 랭킹</h4>
+        <ol id="leaderboard-list"></ol>
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="start-overlay" class="overlay">
+        <h2 class="overlay-title">🌟 지렁이 키우기 게임 🌟</h2>
+        <p class="overlay-desc">
+          먹이를 먹어 몸집을 키우세요!<br>
+          다른 지렁이의 <strong>몸통에 내가 부딪히면 죽지만</strong>,<br>
+          상대 지렁이가 <strong>내 몸통에 부딪히게 만들면</strong> 상대를 처치할 수 있습니다!
+        </p>
+        <button class="btn-main" onclick="startGame()">🎮 게임 시작하기</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="overlay" style="display: none;">
+        <h2 class="overlay-title">💥 아쉬워요! 게임 오버</h2>
+        <p class="overlay-desc" id="death-reason">다른 지렁이 몸에 부딪혔습니다!</p>
+        <div class="final-stats">
+          최종 길이: <strong id="final-score" style="color:#E67E22;">0</strong><br>
+          처치한 지렁이: <strong id="final-kills" style="color:#E74C3C;">0</strong>마리
+        </div>
+        <button class="btn-main" onclick="restartGame()">🔄 다시 플레이</button>
+      </div>
+    </div>
+
+    <!-- 모바일/터치용 부스터 버튼 -->
+    <div class="boost-btn-container">
+      <button class="btn-boost" id="boost-btn" onmousedown="setBoost(true)" onmouseup="setBoost(false)" ontouchstart="setBoost(true)" ontouchend="setBoost(false)">⚡ 부스터 (속도UP)</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const WORLD_WIDTH = 900;
+    const WORLD_HEIGHT = 600;
+    const FOOD_COUNT = 55;
+    const AI_COUNT = 6;
+
+    let gameActive = false;
+    let animFrameId = null;
+    let score = 10;
+    let kills = 0;
+    let highScore = localStorage.getItem('worm_high_score') || 0;
+
+    let mouseX = WORLD_WIDTH / 2;
+    let mouseY = WORLD_HEIGHT / 2;
+    let isBoosting = false;
+    let keyDir = null;
+
+    document.getElementById('high-score').innerText = highScore;
+
+    const AI_NAMES = ["꿈틀이", "무지개", "노랑이", "초록이", "분홍이", "번개군", "왕눈이", "꼬마", "대장지렁이"];
+    const COLOR_PALETTE = ["#E74C3C", "#3498DB", "#9B59B6", "#1ABC9C", "#F1C40F", "#E67E22", "#E91E63", "#00BCD4"];
+
+    function createWorm(id, name, color, isPlayer = false, startX, startY) {
+      const length = isPlayer ? 12 : Math.floor(Math.random() * 15) + 10;
+      const x = startX !== undefined ? startX : Math.random() * (WORLD_WIDTH - 100) + 50;
+      const y = startY !== undefined ? startY : Math.random() * (WORLD_HEIGHT - 100) + 50;
+      
+      const body = [];
+      for (let i = 0; i < length; i++) {
+        body.push({ x: x - i * 5, y: y });
+      }
+
+      return {
+        id: id,
+        name: name,
+        color: color,
+        isPlayer: isPlayer,
+        x: x,
+        y: y,
+        angle: Math.random() * Math.PI * 2,
+        speed: 2.5,
+        radius: 11,
+        body: body,
+        targetLength: length,
+        kills: 0,
+        isDead: false,
+        aiTimer: 0,
+        aiTargetAngle: 0
+      };
+    }
+
+    let player = null;
+    let aiWorms = [];
+    let foods = [];
+
+    function spawnFood(x, y, value = 1, isBig = false) {
+      const px = x !== undefined ? x : Math.random() * (WORLD_WIDTH - 40) + 20;
+      const py = y !== undefined ? y : Math.random() * (WORLD_HEIGHT - 40) + 20;
+      const radius = isBig ? 6 + Math.random() * 4 : 3 + Math.random() * 3;
+      const color = COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
+      
+      foods.push({
+        x: px,
+        y: py,
+        radius: radius,
+        color: color,
+        value: value,
+        pulse: Math.random() * Math.PI
+      });
+    }
+
+    function initFoods() {
+      foods = [];
+      for (let i = 0; i < FOOD_COUNT; i++) {
+        spawnFood();
+      }
+    }
+
+    function startGame() {
+      document.getElementById('start-overlay').style.display = 'none';
+      document.getElementById('gameover-overlay').style.display = 'none';
+      
+      score = 12;
+      kills = 0;
+      updateScoreUI();
+
+      player = createWorm('player', '나(플레이어)', '#2ECC71', true, WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
+      
+      aiWorms = [];
+      for (let i = 0; i < AI_COUNT; i++) {
+        const name = AI_NAMES[i % AI_NAMES.length];
+        const color = COLOR_PALETTE[i % COLOR_PALETTE.length];
+        aiWorms.push(createWorm('ai_' + i, name, color, false));
+      }
+
+      initFoods();
+      gameActive = true;
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      gameLoop();
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    function updateScoreUI() {
+      document.getElementById('current-score').innerText = Math.floor(score);
+      document.getElementById('kill-count').innerText = kills;
+      if (score > highScore) {
+        highScore = Math.floor(score);
+        localStorage.setItem('worm_high_score', highScore);
+        document.getElementById('high-score').innerText = highScore;
+      }
+    }
+
+    function setBoost(state) {
+      isBoosting = state;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      mouseX = (e.clientX - rect.left) * scaleX;
+      mouseY = (e.clientY - rect.top) * scaleY;
+      keyDir = null;
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        mouseX = (e.touches[0].clientX - rect.left) * scaleX;
+        mouseY = (e.touches[0].clientY - rect.top) * scaleY;
+        keyDir = null;
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') isBoosting = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keyDir = -Math.PI / 2;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keyDir = Math.PI / 2;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyDir = Math.PI;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keyDir = 0;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') isBoosting = false;
+    });
+
+    function killWorm(worm, killedByPlayer = false) {
+      worm.isDead = true;
+
+      worm.body.forEach((seg, idx) => {
+        if (idx % 2 === 0) {
+          spawnFood(seg.x + (Math.random() - 0.5) * 10, seg.y + (Math.random() - 0.5) * 10, 2, true);
+        }
+      });
+
+      if (killedByPlayer && !worm.isPlayer) {
+        kills++;
+        score += 15;
+        updateScoreUI();
+      }
+
+      if (worm.isPlayer) {
+        gameOver("다른 지렁이의 몸통에 부딪혔습니다!");
+      } else {
+        setTimeout(() => {
+          if (gameActive) {
+            const newColor = COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
+            const newName = AI_NAMES[Math.floor(Math.random() * AI_NAMES.length)];
+            aiWorms.push(createWorm('ai_' + Date.now(), newName, newColor, false));
+          }
+        }, 2000);
+      }
+    }
+
+    function gameOver(reason) {
+      gameActive = false;
+      document.getElementById('death-reason').innerText = reason;
+      document.getElementById('final-score').innerText = Math.floor(score);
+      document.getElementById('final-kills').innerText = kills;
+      document.getElementById('gameover-overlay').style.display = 'flex';
+    }
+
+    function updateWorm(worm) {
+      if (worm.isDead) return;
+
+      if (worm.isPlayer) {
+        let targetAngle = worm.angle;
+        if (keyDir !== null) {
+          targetAngle = keyDir;
+        } else {
+          const dx = mouseX - worm.x;
+          const dy = mouseY - worm.y;
+          if (Math.hypot(dx, dy) > 15) {
+            targetAngle = Math.atan2(dy, dx);
+          }
+        }
+        
+        let diff = targetAngle - worm.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        worm.angle += diff * 0.2;
+
+        const currentSpeed = isBoosting && worm.body.length > 8 ? 4.5 : 2.5;
+        worm.speed = currentSpeed;
+
+        if (isBoosting && worm.body.length > 8) {
+          worm.targetLength -= 0.03;
+          score = Math.max(8, worm.targetLength);
+          if (Math.random() < 0.3) {
+            spawnFood(worm.body[worm.body.length - 1].x, worm.body[worm.body.length - 1].y, 1);
+          }
+        }
+      } else {
+        worm.aiTimer++;
+        if (worm.aiTimer > 30 || Math.random() < 0.03) {
+          worm.aiTimer = 0;
+          
+          const margin = 60;
+          if (worm.x < margin || worm.x > WORLD_WIDTH - margin || worm.y < margin || worm.y > WORLD_HEIGHT - margin) {
+            const centerX = WORLD_WIDTH / 2;
+            const centerY = WORLD_HEIGHT / 2;
+            worm.aiTargetAngle = Math.atan2(centerY - worm.y, centerX - worm.x);
+          } else {
+            let nearestFood = null;
+            let minDist = 150;
+            foods.forEach(f => {
+              const d = Math.hypot(f.x - worm.x, f.y - worm.y);
+              if (d < minDist) {
+                minDist = d;
+                nearestFood = f;
+              }
+            });
+
+            if (nearestFood) {
+              worm.aiTargetAngle = Math.atan2(nearestFood.y - worm.y, nearestFood.x - worm.x);
+            } else {
+              worm.aiTargetAngle = worm.angle + (Math.random() - 0.5) * 1.5;
+            }
+          }
+        }
+
+        let diff = worm.aiTargetAngle - worm.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        worm.angle += diff * 0.12;
+      }
+
+      worm.x += Math.cos(worm.angle) * worm.speed;
+      worm.y += Math.sin(worm.angle) * worm.speed;
+
+      if (worm.x < 10 || worm.x > WORLD_WIDTH - 10 || worm.y < 10 || worm.y > WORLD_HEIGHT - 10) {
+        if (worm.isPlayer) {
+          gameOver("경기장 외곽 벽에 부딪혔습니다!");
+        } else {
+          killWorm(worm, false);
+        }
+        return;
+      }
+
+      worm.body.unshift({ x: worm.x, y: worm.y });
+      while (worm.body.length > worm.targetLength * 2.2) {
+        worm.body.pop();
+      }
+
+      foods.forEach((food, fIdx) => {
+        const dist = Math.hypot(worm.x - food.x, worm.y - food.y);
+        if (dist < worm.radius + food.radius + 2) {
+          worm.targetLength += food.value * 0.8;
+          if (worm.isPlayer) {
+            score = worm.targetLength;
+            updateScoreUI();
+          }
+          foods.splice(fIdx, 1);
+          spawnFood();
+        }
+      });
+    }
+
+    function checkCollisions() {
+      const allWorms = [player, ...aiWorms].filter(w => w && !w.isDead);
+
+      allWorms.forEach(headWorm => {
+        allWorms.forEach(bodyWorm => {
+          if (headWorm.isDead) return;
+
+          const startSegIdx = (headWorm === bodyWorm) ? 12 : 3;
+
+          for (let i = startSegIdx; i < bodyWorm.body.length; i += 2) {
+            const seg = bodyWorm.body[i];
+            const dist = Math.hypot(headWorm.x - seg.x, headWorm.y - seg.y);
+
+            if (dist < headWorm.radius + 4) {
+              const killedByPlayer = (bodyWorm.isPlayer && !headWorm.isPlayer);
+              killWorm(headWorm, killedByPlayer);
+              break;
+            }
+          }
+        });
+      });
+    }
+
+    function updateLeaderboard() {
+      const allWorms = [player, ...aiWorms].filter(w => w && !w.isDead);
+      allWorms.sort((a, b) => b.targetLength - a.targetLength);
+
+      const listEl = document.getElementById('leaderboard-list');
+      listEl.innerHTML = '';
+
+      allWorms.slice(0, 5).forEach(w => {
+        const li = document.createElement('li');
+        if (w.isPlayer) li.className = 'is-player';
+        li.innerText = `${w.name} (${Math.floor(w.targetLength)})`;
+        listEl.appendChild(li);
+      });
+    }
+
+    function drawWorm(worm) {
+      if (worm.isDead) return;
+
+      const body = worm.body;
+      const radius = worm.radius;
+
+      for (let i = body.length - 1; i >= 0; i -= 2) {
+        const seg = body[i];
+        ctx.beginPath();
+        ctx.arc(seg.x, seg.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = worm.color;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(0,0,0,0.15)";
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(worm.x, worm.y);
+      ctx.rotate(worm.angle);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 1, 0, Math.PI * 2);
+      ctx.fillStyle = worm.color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(0,0,0,0.2)";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(5, -6, 4.5, 0, Math.PI * 2);
+      ctx.arc(5, 6, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(6.5, -6, 2, 0, Math.PI * 2);
+      ctx.arc(6.5, 6, 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#111111';
+      ctx.fill();
+
+      ctx.restore();
+
+      ctx.font = 'bold 12px Pretendard, sans-serif';
+      ctx.fillStyle = worm.isPlayer ? '#1E8449' : '#5D4037';
+      ctx.textAlign = 'center';
+      ctx.fillText(worm.name, worm.x, worm.y - radius - 8);
+    }
+
+    function gameLoop() {
+      if (!gameActive) return;
+
+      ctx.fillStyle = '#FAF5E4';
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+      ctx.strokeStyle = '#F2E8CF';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < WORLD_WIDTH; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, WORLD_HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 0; y < WORLD_HEIGHT; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WORLD_WIDTH, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#E74C3C';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, WORLD_WIDTH - 6, WORLD_HEIGHT - 6);
+
+      foods.forEach(food => {
+        food.pulse += 0.05;
+        const currentR = food.radius + Math.sin(food.pulse) * 0.8;
+
+        ctx.beginPath();
+        ctx.arc(food.x, food.y, Math.max(1, currentR), 0, Math.PI * 2);
+        ctx.fillStyle = food.color;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.stroke();
+      });
+
+      if (player && !player.isDead) {
+        updateWorm(player);
+      }
+
+      aiWorms.forEach(ai => {
+        if (!ai.isDead) updateWorm(ai);
+      });
+
+      aiWorms = aiWorms.filter(ai => !ai.isDead);
+
+      checkCollisions();
+
+      aiWorms.forEach(drawWorm);
+      if (player && !player.isDead) {
+        drawWorm(player);
+      }
+
+      updateLeaderboard();
+
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+  </script>
+</body>
+</html>
